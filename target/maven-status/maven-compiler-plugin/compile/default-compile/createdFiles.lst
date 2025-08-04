@@ -1,0 +1,6 @@
+com\example\javafilesystem\controller\FileController$FileInfo.class
+com\example\javafilesystem\entity\FileEntity.class
+com\example\javafilesystem\repository\FileRepository.class
+com\example\javafilesystem\controller\FileController.class
+com\example\javafilesystem\service\FileService.class
+com\example\javafilesystem\JavaFileSystemApplication.class

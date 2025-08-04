@@ -1,0 +1,1 @@
+curl -X POST -F "file=@C:\Users\seank\git\java\javafilesystem\scripts\README.md" -F "destination=./uploads" http://localhost:8080/api/files/upload

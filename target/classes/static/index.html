@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java File System API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px 5px 5px 0;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        .success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Java File System API</h1>
+        <p>Test the file system REST API endpoints</p>
+
+        <div class="section">
+            <h3>List Files</h3>
+            <input type="text" id="listPath" placeholder="Enter directory path (default: current directory)" value=".">
+            <button onclick="listFiles()">List Files</button>
+            <div id="listResult" class="result"></div>
+        </div>
+
+        <div class="section">
+            <h3>Get File Info</h3>
+            <input type="text" id="infoPath" placeholder="Enter file path">
+            <button onclick="getFileInfo()">Get File Info</button>
+            <div id="infoResult" class="result"></div>
+        </div>
+
+        <div class="section">
+            <h3>Create Directory</h3>
+            <input type="text" id="createDirPath" placeholder="Enter directory path to create">
+            <button onclick="createDirectory()">Create Directory</button>
+            <div id="createDirResult" class="result"></div>
+        </div>
+
+        <div class="section">
+            <h3>Upload File</h3>
+            <input type="file" id="uploadFile" accept="*/*">
+            <input type="text" id="uploadDestination" placeholder="Destination directory (default: current directory)" value=".">
+            <button onclick="uploadFile()">Upload File</button>
+            <div id="uploadResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/files';
+
+        async function makeRequest(url, options = {}) {
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        async function listFiles() {
+            const path = document.getElementById('listPath').value;
+            const resultDiv = document.getElementById('listResult');
+            
+            try {
+                resultDiv.textContent = 'Loading...';
+                resultDiv.className = 'result';
+                
+                const data = await makeRequest(`${API_BASE}/list?path=${encodeURIComponent(path)}`);
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+                resultDiv.className = 'result success';
+            } catch (error) {
+                resultDiv.textContent = `Error: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        async function getFileInfo() {
+            const path = document.getElementById('infoPath').value;
+            const resultDiv = document.getElementById('infoResult');
+            
+            if (!path) {
+                resultDiv.textContent = 'Please enter a file path';
+                resultDiv.className = 'result error';
+                return;
+            }
+            
+            try {
+                resultDiv.textContent = 'Loading...';
+                resultDiv.className = 'result';
+                
+                const data = await makeRequest(`${API_BASE}/info?path=${encodeURIComponent(path)}`);
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+                resultDiv.className = 'result success';
+            } catch (error) {
+                resultDiv.textContent = `Error: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        async function createDirectory() {
+            const path = document.getElementById('createDirPath').value;
+            const resultDiv = document.getElementById('createDirResult');
+            
+            if (!path) {
+                resultDiv.textContent = 'Please enter a directory path';
+                resultDiv.className = 'result error';
+                return;
+            }
+            
+            try {
+                resultDiv.textContent = 'Creating directory...';
+                resultDiv.className = 'result';
+                
+                const response = await fetch(`${API_BASE}/create-directory?path=${encodeURIComponent(path)}`, {
+                    method: 'POST'
+                });
+                
+                const data = await response.text();
+                
+                if (response.ok) {
+                    resultDiv.textContent = data;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `Error: ${data}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `Error: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('uploadFile');
+            const destination = document.getElementById('uploadDestination').value;
+            const resultDiv = document.getElementById('uploadResult');
+            
+            if (!fileInput.files || fileInput.files.length === 0) {
+                resultDiv.textContent = 'Please select a file to upload';
+                resultDiv.className = 'result error';
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('destination', destination);
+            
+            try {
+                resultDiv.textContent = 'Uploading file...';
+                resultDiv.className = 'result';
+                
+                const response = await fetch(`${API_BASE}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.text();
+                
+                if (response.ok) {
+                    resultDiv.textContent = data;
+                    resultDiv.className = 'result success';
+                    // Clear the file input after successful upload
+                    fileInput.value = '';
+                } else {
+                    resultDiv.textContent = `Error: ${data}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `Error: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+    </script>
+</body>
+</html> 
